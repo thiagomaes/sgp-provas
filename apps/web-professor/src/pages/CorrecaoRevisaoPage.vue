@@ -112,6 +112,7 @@ function preencherComALeitura() {
 function avisoDaLeitura(questao: PrintedQuestion): string | null {
   const lida = lidas.value[questao.questaoId]
   if (!lida || !precisaConferir(lida)) return null
+  if (lida.motivo === 'incompleta') return 'Marcação incompleta (X ou risco): confira'
   if (lida.estado === 'em-branco') return 'Em branco: confira'
   if (lida.motivo === 'mais-de-uma') return 'Mais de uma marcação: anulada'
   if (lida.estado === 'anulada') return 'Marcação duvidosa: confira'

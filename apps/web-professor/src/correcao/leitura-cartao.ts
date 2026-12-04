@@ -44,7 +44,7 @@ export interface QuestaoLida {
   /** Letra impressa marcada; null em branco ou anulada. */
   letra: OptionLetter | null
   /** Por que foi anulada: duas bolinhas pintadas ou uma marcação fraca demais. */
-  motivo: 'mais-de-uma' | 'duvidosa' | null
+  motivo: 'mais-de-uma' | 'duvidosa' | 'incompleta' | null
   /** De 0 a 1: quanto o preenchimento ficou longe dos limites das regras. */
   confianca: number
   /** Preenchimento de cada bolinha impressa, de 0 a 1, já descontado o papel. */
@@ -71,6 +71,8 @@ export const MENSAGEM_DA_FALHA: Record<FalhaDaLeitura, string> = {
 
 /** Regras da seção 10. */
 export const LIMITE_MARCADA = 0.5
+/** X, ✓, risco ou bolinha mal pintada ficam entre 0,08 e 0,5; a bolinha vazia fica perto de 0. */
+export const LIMITE_RASURA = 0.08
 export const DIFERENCA_MINIMA = 0.2
 
 /** Raios da seção 12, em mm. */
@@ -249,6 +251,16 @@ function convexo(pontos: Ponto[]): boolean {
  * para esse quadrilátero. Entre as combinações válidas, a de maior área total.
  */
 export function acharMarcas(regioes: Regiao[]): Ponto[] | null {
+  return acharQuatroMarcas(regioes) ?? completarTresMarcas(regioes)
+}
+
+/** Proporção marca/retângulo esperada: 10 x 10 mm em 180 x 267 mm = 0,21%. */
+const FRACAO_MINIMA = 0.0011
+const FRACAO_MAXIMA = 0.0042
+/** As 4 marcas têm o mesmo tamanho; a perspectiva muda pouco a área. */
+const AREAS_PARECIDAS = 2.5
+
+function acharQuatroMarcas(regioes: Regiao[]): Ponto[] | null {
   const maiores = [...regioes].sort((a, b) => b.area - a.area).slice(0, 12)
   let melhor: { pontos: Ponto[]; area: number } | null = null
   const n = maiores.length
@@ -258,7 +270,7 @@ export function acharMarcas(regioes: Regiao[]): Ponto[] | null {
         for (let d = c + 1; d < n; d++) {
           const grupo = [maiores[a], maiores[b], maiores[c], maiores[d]]
           const areas = grupo.map((regiao) => regiao.area)
-          if (Math.max(...areas) / Math.min(...areas) > 2.5) continue
+          if (Math.max(...areas) / Math.min(...areas) > AREAS_PARECIDAS) continue
           const pontos = emSentidoHorario(grupo.map((regiao) => regiao.centro))
           if (!convexo(pontos)) continue
           const lados = [0, 1, 2, 3].map((i) => distancia(pontos[i], pontos[(i + 1) % 4]))
@@ -266,10 +278,48 @@ export function acharMarcas(regioes: Regiao[]): Ponto[] | null {
           const impar = (lados[1] + lados[3]) / 2
           const proporcao = Math.min(par, impar) / Math.max(par, impar)
           if (proporcao < 0.45 || proporcao > 0.95) continue
-          // Marca de 10 x 10 mm num retângulo de 180 x 267 mm: 0,21% da área.
           const mediaDasMarcas = areas.reduce((soma, area) => soma + area, 0) / 4
           const fracao = mediaDasMarcas / areaDoPoligono(pontos)
-          if (fracao < 0.0008 || fracao > 0.006) continue
+          if (fracao < FRACAO_MINIMA || fracao > FRACAO_MAXIMA) continue
+          const total = areas.reduce((soma, area) => soma + area, 0)
+          if (!melhor || total > melhor.area) melhor = { pontos, area: total }
+        }
+      }
+    }
+  }
+  return melhor?.pontos ?? null
+}
+
+/**
+ * Uma marca escondida (folha por cima, dedo, sombra): com 3 marcas que formam o
+ * canto em L do cartão, a quarta é o vértice que fecha o paralelogramo.
+ */
+function completarTresMarcas(regioes: Regiao[]): Ponto[] | null {
+  const maiores = [...regioes].sort((a, b) => b.area - a.area).slice(0, 12)
+  let melhor: { pontos: Ponto[]; area: number } | null = null
+  const n = maiores.length
+  for (let a = 0; a < n; a++) {
+    for (let b = a + 1; b < n; b++) {
+      for (let c = b + 1; c < n; c++) {
+        const grupo = [maiores[a], maiores[b], maiores[c]]
+        const areas = grupo.map((regiao) => regiao.area)
+        if (Math.max(...areas) / Math.min(...areas) > AREAS_PARECIDAS) continue
+        for (let v = 0; v < 3; v++) {
+          const canto = grupo[v].centro
+          const p = grupo[(v + 1) % 3].centro
+          const q = grupo[(v + 2) % 3].centro
+          const ladoP = distancia(canto, p)
+          const ladoQ = distancia(canto, q)
+          const proporcao = Math.min(ladoP, ladoQ) / Math.max(ladoP, ladoQ)
+          if (proporcao < 0.5 || proporcao > 0.85) continue
+          const cosseno = ((p.x - canto.x) * (q.x - canto.x) + (p.y - canto.y) * (q.y - canto.y)) / (ladoP * ladoQ)
+          if (Math.abs(cosseno) > 0.26) continue
+          const quarta = { x: p.x + q.x - canto.x, y: p.y + q.y - canto.y }
+          const pontos = emSentidoHorario([canto, p, q, quarta])
+          if (!convexo(pontos)) continue
+          const mediaDasMarcas = areas.reduce((soma, area) => soma + area, 0) / 3
+          const fracao = mediaDasMarcas / areaDoPoligono(pontos)
+          if (fracao < FRACAO_MINIMA || fracao > FRACAO_MAXIMA) continue
           const total = areas.reduce((soma, area) => soma + area, 0)
           if (!melhor || total > melhor.area) melhor = { pontos, area: total }
         }
@@ -415,7 +465,8 @@ export function classificarLinha(preenchimentos: number[]): Pick<QuestaoLida, 'e
   const confianca = (margem: number) => Math.round(Math.min(1, Math.max(0, margem / 0.3)) * 100) / 100
 
   if (primeira < LIMITE_MARCADA) {
-    return { estado: 'em-branco', letra: null, motivo: null, confianca: confianca(LIMITE_MARCADA - primeira) }
+    const motivo = primeira >= LIMITE_RASURA ? 'incompleta' : null
+    return { estado: 'em-branco', letra: null, motivo, confianca: confianca(LIMITE_MARCADA - primeira) }
   }
   if (diferenca >= DIFERENCA_MINIMA) {
     return {

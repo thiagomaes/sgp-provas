@@ -76,12 +76,26 @@ describe('cartão do PDF real, com as bolinhas pintadas por código', () => {
 })
 
 describe('falhas da leitura', () => {
-  it('sem as 4 marcas pede para enquadrar o cartão', () => {
-    const imagem = fixture('exemplo.png')
-    // Apaga a marca inferior direita (190..200 x 277..287 mm, a 4 px por mm).
-    for (let y = 277 * 4 - 4; y < 287 * 4 + 4; y++) {
-      for (let x = 190 * 4 - 4; x < 200 * 4 + 4; x++) imagem.data.fill(255, (y * imagem.width + x) * 4, (y * imagem.width + x) * 4 + 3)
+  const apagarMarca = (imagem: ReturnType<typeof fixture>, xMm: number, yMm: number) => {
+    for (let y = yMm * 4 - 4; y < (yMm + 10) * 4 + 4; y++) {
+      for (let x = xMm * 4 - 4; x < (xMm + 10) * 4 + 4; x++) imagem.data.fill(255, (y * imagem.width + x) * 4, (y * imagem.width + x) * 4 + 3)
     }
+  }
+
+  it('com uma marca escondida, completa pelas outras 3 e lê igual', () => {
+    for (const [x, y] of [[10, 10], [190, 10], [190, 277], [10, 277]]) {
+      const imagem = fixture('exemplo.png')
+      apagarMarca(imagem, x, y)
+      const resultado = lerCartao(imagem, VINTE_OBJETIVAS)
+      assert.equal(resultado.ok, true, `marca ${x},${y}`)
+      assert.deepEqual(resultado.ok && resumo(resultado.questoes), SECAO_14, `marca ${x},${y}`)
+    }
+  })
+
+  it('com duas marcas escondidas pede para enquadrar o cartão', () => {
+    const imagem = fixture('exemplo.png')
+    apagarMarca(imagem, 190, 277)
+    apagarMarca(imagem, 10, 10)
     const resultado = lerCartao(imagem, VINTE_OBJETIVAS)
     assert.equal(resultado.ok, false)
     assert.equal(!resultado.ok && resultado.mensagem, 'Enquadre o cartão inteiro, com os 4 quadrados pretos')
@@ -90,6 +104,27 @@ describe('falhas da leitura', () => {
   it('folha em branco também', () => {
     const data = new Uint8ClampedArray(400 * 600 * 4).fill(255)
     assert.equal(lerCartao({ data, width: 400, height: 600 }, VINTE_OBJETIVAS).ok, false)
+  })
+})
+
+describe('foto real de celular, cartão pintado à caneta', () => {
+  // foto-real-caneta.png: cartão de 10 questões (A a D) impresso e pintado à mão,
+  // com o quadrado de cima à esquerda coberto por outra folha. 3 e 7 têm um X;
+  // a 4 foi riscada de leve. Nenhuma das três conta como resposta.
+  const DEZ_DE_QUATRO: QuestaoParaLer[] = Array.from({ length: 10 }, (_, i) => ({
+    ordem: i + 1,
+    questaoId: `q${i + 1}`,
+    tipo: 'objetiva',
+    alternativas: ['A', 'B', 'C', 'D'] as OptionLetter[],
+  }))
+
+  it('lê as pintadas e avisa as marcações incompletas', () => {
+    const resultado = lerCartao(fixture('foto-real-caneta.png'), DEZ_DE_QUATRO)
+    assert.equal(resultado.ok, true)
+    if (!resultado.ok) return
+    assert.deepEqual(resumo(resultado.questoes), 'B B - - C D - B C C'.split(' '))
+    const incompletas = resultado.questoes.filter((q) => q.motivo === 'incompleta').map((q) => q.ordem)
+    assert.deepEqual(incompletas, [3, 4, 7])
   })
 })
 
@@ -108,6 +143,15 @@ describe('regras da seção 10', () => {
 
   it('uma só, mas pouco acima da segunda, é duvidosa', () => {
     assert.deepEqual(classificarLinha([0.55, 0.4, 0]).motivo, 'duvidosa')
+  })
+
+  it('X ou risco (entre 8% e 50%) fica em branco com aviso de incompleta', () => {
+    assert.deepEqual(classificarLinha([0, 0.24, 0, 0]).estado, 'em-branco')
+    assert.deepEqual(classificarLinha([0, 0.24, 0, 0]).motivo, 'incompleta')
+  })
+
+  it('X numa e outra pintada vale a pintada', () => {
+    assert.deepEqual(classificarLinha([0.98, 0, 0, 0.24]).letra, 'A')
   })
 
   it('nenhuma a 50% fica em branco', () => {
