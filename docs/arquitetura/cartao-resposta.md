@@ -184,7 +184,8 @@ aplica estas regras, em ordem:
 
 | Situação na linha | Resultado | `marcada` | Sinalização na revisão |
 |---|---|---:|---|
-| Nenhuma bolinha com 50% ou mais | Em branco | `null` | Em branco |
+| Nenhuma bolinha com 50% ou mais, e todas abaixo de 8% | Em branco | `null` | Em branco |
+| Nenhuma bolinha com 50% ou mais, mas alguma entre 8% e 50% (X, risco ou bolinha mal pintada) | Em branco | `null` | Marcação incompleta (X ou risco): confira |
 | Uma bolinha com 50% ou mais, e pelo menos 20 pontos acima da segunda mais escura | Marcada | letra original | Nenhuma |
 | Duas ou mais com 50% ou mais, sem uma 20 pontos acima das outras | Anulada | `null` | Revisar: mais de uma marcação |
 | Uma com 50% ou mais, mas menos de 20 pontos acima da segunda | Anulada | `null` | Revisar: marcação duvidosa |
@@ -192,6 +193,11 @@ aplica estas regras, em ordem:
 "Claramente a mais escura" quer dizer esses 20 pontos percentuais de diferença. Assim,
 uma bolinha rabiscada e apagada ao lado da resposta (60% contra 95%) não anula a
 questão, mas duas bolinhas pintadas (90% contra 95%) anulam.
+
+Um X ou um risco não conta como resposta: a bolinha vazia fica perto de 0%, e um X
+ou um risco fica entre 8% e 50%. A questão fica em branco, mas com o aviso de
+marcação incompleta, para o professor olhar o cartão e decidir. Se outra bolinha da
+mesma linha estiver pintada, vale a pintada, sem aviso.
 
 Questão anulada e questão em branco valem 0 ponto. A sinalização existe só na tela de
 revisão, onde o professor pode corrigir a leitura antes de confirmar: a API recebe
@@ -207,7 +213,8 @@ teste com cartões impressos mostrar outros limites, atualize esta tabela.
 | Foto torta (giro no plano da folha) | até 15 graus | Pedir nova foto |
 | Inclinação da câmera em relação à folha | até 25 graus | Pedir nova foto |
 | Resolução | folha com pelo menos 1200 px de altura na foto | Pedir para aproximar |
-| Enquadramento | as 4 marcas inteiras na imagem | Pedir nova foto |
+| Enquadramento | as 4 marcas inteiras na imagem, ou 3 delas (uma coberta por outra folha, pelo dedo ou por sombra) | Com 2 ou mais marcas faltando, pedir nova foto |
+| Tamanho das marcas | cada marca ocupa de 0,11% a 0,42% da área do retângulo dos centros (o esperado é 0,21%) | A região não conta como marca: assim duas bolinhas pintadas não passam por quadrados |
 | Forma do retângulo das marcas | largura/altura depois de retificar em 0,674, com 3% de erro | Marcas erradas: pedir nova foto |
 | Iluminação | sombra suave aceita, porque o branco é medido bolinha a bolinha | Sem contraste entre marca e papel: pedir mais luz |
 | Folha de cabeça para baixo | aceita: o QR Code indica o lado certo | |
@@ -227,7 +234,11 @@ teste com cartões impressos mostrar outros limites, atualize esta tabela.
 ## 12. Como a leitura deve medir
 
 1. **Achar as marcas.** Binarizar a foto e procurar, em cada quadrante, a maior região
-   preta quadrada e cheia. O centro dela é o ponto de referência.
+   preta quadrada e cheia. O centro dela é o ponto de referência. As 4 marcas precisam
+   ter áreas parecidas e o tamanho certo em relação ao cartão (seção 10, tolerâncias).
+   **Com um quadrado coberto,** a leitura usa os outros 3: eles formam o canto em L do
+   cartão (dois lados quase em ângulo reto, na proporção da folha), e a quarta marca é
+   o vértice que fecha o paralelogramo.
 2. **Corrigir a perspectiva.** Calcular a homografia entre os 4 centros na foto e os
    centros em mm da seção 3, e gerar a imagem retificada a **4 pixels por mm**
    (840 x 1188 pixels). A partir daí, `px = mm * 4`.
