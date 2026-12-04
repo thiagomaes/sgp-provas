@@ -13,6 +13,7 @@ só usa a luminosidade, então o cinza basta e deixa os arquivos pequenos.
 | `cartao-pdf.png` | cartão da versão 2 de um PDF real da rota `GET /applications/:id/pdf`, com bolinhas pintadas por código |
 | `cartao-pdf-270.png` | o mesmo cartão girado 270 graus, com perspectiva, mais escuro e desfocado |
 | `cartao-pdf.json` | leitura esperada do cartão do PDF, o conteúdo do QR Code e o centro dele em cada foto (lido com o jsQR) |
+| `foto-real-caneta.png` | foto de celular de um cartão pintado à caneta, com o quadrado de cima à esquerda coberto; 3 e 7 com X, 4 riscada de leve |
 
 As cinco primeiras saem de `gerar-fixtures.mjs`, que precisa do Playwright (não é
 dependência do projeto):

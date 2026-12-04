@@ -133,10 +133,11 @@ Peça aos alunos que preencham as bolinhas por completo, com caneta preta ou azu
 
 1. Abra o SGP no navegador do celular, entre na sua conta e vá em **Correção**. A lista mostra as aplicações esperando correção (com o PDF gerado e ainda não concluídas), com quantas provas já foram corrigidas.
 2. Na aplicação, toque em **Corrigir provas**. A tela **Escanear prova** abre a câmera traseira; permita o uso da câmera quando o navegador pedir. A câmera só abre no site com `https`.
-3. Aponte a câmera para o cartão-resposta **inteiro**, com os 4 quadrados pretos dos cantos dentro da imagem. O sistema lê primeiro o QR Code, que diz a versão e, na prova identificada, o aluno. Aparece "Versão N identificada. Lendo as marcações..." e, em seguida, ele lê as bolinhas pintadas. O cartão pode estar de lado ou de cabeça para baixo.
+3. Aponte a câmera para o cartão-resposta **inteiro**, com os 4 quadrados pretos dos cantos dentro da imagem. O sistema lê primeiro o QR Code, que diz a versão e, na prova identificada, o aluno. Aparece "Versão N identificada. Lendo as marcações..." e, em seguida, ele lê as bolinhas pintadas. O cartão pode estar de lado ou de cabeça para baixo. Se um dos quadrados estiver coberto (por outra folha, pelo dedo ou por uma sombra), a leitura usa os outros 3; com dois ou mais cobertos, ela pede para enquadrar o cartão de novo.
 4. A tela **Revisar correção** abre com as respostas lidas já marcadas e a **nota calculada**. Em cima aparece uma miniatura da foto, com a letra lida circulada em cada questão.
 5. Confira as questões **destacadas em amarelo**:
    - **Em branco:** nenhuma bolinha estava pintada.
+   - **Marcação incompleta (X ou risco): confira:** uma bolinha tem um X, um risco ou foi mal pintada. Isso não conta como resposta, e a questão fica em branco. Olhe o cartão: se o aluno quis marcar essa letra, toque nela.
    - **Mais de uma marcação: anulada:** duas ou mais bolinhas pintadas. A questão vale zero.
    - **Marcação duvidosa** ou **Leitura fraca:** a bolinha estava pouco preenchida.
    Se a leitura estiver diferente do cartão, toque na letra certa (tocar de novo na letra marcada deixa a questão em branco). Nas questões discursivas, digite os pontos. Se precisar, use **Ajustar nota**.
@@ -153,7 +154,7 @@ Peça aos alunos que preencham as bolinhas por completo, com caneta preta ou azu
 
 - Deixe o cartão inteiro na imagem, com os 4 quadrados pretos aparecendo, e segure o celular parado até a imagem ficar nítida.
 - Use boa luz, sem sombra forte e sem reflexo na folha. Evite o flash.
-- Peça aos alunos caneta preta ou azul escura e a bolinha pintada por inteiro. Caneta fraca ou bolinha só riscada pode sair como "Leitura fraca".
+- Peça aos alunos caneta preta ou azul escura e a bolinha pintada por inteiro. Caneta fraca pode sair como "Leitura fraca", e bolinha com X ou só riscada sai como "Marcação incompleta".
 - O cartão impresso em escala 100% é o que funciona (passo 6).
 
 **Prova sem identificação:** a nota fica guardada sem aluno. Depois, na tela de notas (passo 9), em **Provas lidas sem identificação**, você escolhe o aluno de cada uma, usando o nome e a matrícula escritos na folha.
